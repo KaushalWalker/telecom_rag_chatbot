@@ -9,7 +9,7 @@ from langchain_core.documents import Document
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 
-CHROMA_DIR = "chroma_store"
+CHROMA_DIR = "Chroma_store"
 COLLECTION  = "tickets"
 DB_PATH     = os.path.join("data", "tickets.db")
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"

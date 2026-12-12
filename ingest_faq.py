@@ -13,7 +13,7 @@ from langchain_huggingface import HuggingFaceEmbeddings
 CHROMA_DIR = "Chroma_store"
 COLLECTION = 'faq'
 CSV_PATH = os.path.join("data", "faq.csv")
-EMBED_MODEL = "sentence-transformers/all-miniLM-L6-v2"
+EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 def load_faq_documents(csv_path: str) -> list[Document]:
     df = pd.read_csv(csv_path)
@@ -22,11 +22,11 @@ def load_faq_documents(csv_path: str) -> list[Document]:
         content = f"Q: {row['question']}\nA: {row['answer']}"
         docs.append(Document(
             page_content=content,
-           metadata={
-    "source_type": "FAQ",
-    "faq_id": str(row["id"]),
-    "category": row["category"]
-},
+            metadata={
+                "source": "faq",
+                "faq_id": str(row["id"]),
+                "category": row["category"],
+            },
         ))
     return docs
 

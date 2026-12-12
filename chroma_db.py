@@ -9,11 +9,16 @@ import uuid
 import zipfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import urlparse
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 CHROMA_DIR = PROJECT_ROOT / "data" / "chroma"
+LOCAL_CANDIDATE_DIRS = (
+    CHROMA_DIR,
+    PROJECT_ROOT / "Chroma_store",
+    PROJECT_ROOT / "chroma_store",
+)
 COLLECTION_NAMES = ("faq", "tickets", "guides")
 INDEX_FILES = ("data_level0.bin", "header.bin", "length.bin")
 
@@ -194,6 +199,25 @@ def _safe_extract(archive_path: Path, destination: Path) -> None:
         raise ChromaDatabaseError("The downloaded ChromaDB file is not a valid ZIP archive.") from exc
 
 
+def _resolve_release_url() -> str:
+    """Resolve ChromaDB archive URL from environment variables or Streamlit secrets."""
+    env_url = os.environ.get("CHROMA_DB_RELEASE_URL", "").strip()
+    if env_url:
+        return env_url
+
+    try:
+        import streamlit as st
+
+        if "CHROMA_DB_RELEASE_URL" in st.secrets:
+            return str(st.secrets["CHROMA_DB_RELEASE_URL"]).strip()
+        if "github" in st.secrets and "chroma_store_url" in st.secrets["github"]:
+            return str(st.secrets["github"]["chroma_store_url"]).strip()
+    except Exception:
+        pass
+
+    return ""
+
+
 def _download_archive(release_url: str, archive_path: Path) -> None:
     parsed_url = urlparse(release_url)
     if parsed_url.scheme != "https" or not parsed_url.netloc:
@@ -202,7 +226,8 @@ def _download_archive(release_url: str, archive_path: Path) -> None:
         )
 
     try:
-        with urlopen(release_url, timeout=60) as response, archive_path.open("wb") as output:
+        request = Request(release_url, headers={"User-Agent": "telecom-rag-chatbot"})
+        with urlopen(request, timeout=60) as response, archive_path.open("wb") as output:
             if urlparse(response.geturl()).scheme != "https":
                 raise ChromaDatabaseError("The ChromaDB download redirected away from HTTPS.")
             shutil.copyfileobj(response, output)
@@ -217,15 +242,17 @@ def _download_archive(release_url: str, archive_path: Path) -> None:
 
 def ensure_chroma_db() -> Path:
     """Return the valid persistent directory, downloading it only when needed."""
-    if _has_valid_chroma_db(CHROMA_DIR):
-        return CHROMA_DIR
+    for candidate_dir in LOCAL_CANDIDATE_DIRS:
+        if _has_valid_chroma_db(candidate_dir):
+            return candidate_dir
 
-    release_url = os.environ.get("CHROMA_DB_RELEASE_URL", "").strip()
+    release_url = _resolve_release_url()
     if not release_url:
         state = "missing" if not CHROMA_DIR.exists() else "invalid"
         raise ChromaDatabaseError(
             f"The ChromaDB database is {state} at {CHROMA_DIR}. Set CHROMA_DB_RELEASE_URL "
-            "to the HTTPS URL of the chroma-db.zip GitHub Release asset."
+            "(or Streamlit secret [github].chroma_store_url) to the HTTPS URL of the "
+            "chroma-db.zip GitHub Release asset."
         )
 
     try:

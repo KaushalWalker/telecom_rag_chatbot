@@ -35,6 +35,9 @@ dist/
 
 # ChromaDB Vector Store
 Chroma_store/
+chroma_store/
+data/chroma/
+chroma-db.zip
 
 # SQLite Databases (optional)
 *.db

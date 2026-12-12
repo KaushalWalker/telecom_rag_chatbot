@@ -11,7 +11,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 
-CHROMA_DIR = "chroma_store"
+CHROMA_DIR = "Chroma_store"
 COLLECTION = "guides"
 PDF_PATH   = os.path.join("data", "telecom_guide.pdf")
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
